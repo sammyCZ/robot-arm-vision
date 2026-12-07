@@ -12,8 +12,8 @@ i=0
 while [ "$i" -lt 30 ]; do
     line=$(ss -tln | grep ':5000 ')
     if [ -n "$line" ]; then
-        addr=$(echo "$line" | awk '{print $4}')
-        echo "OK: server is listening on $addr - connect the Mac to ${addr%:5000}"
+        ip=$(hostname -I | awk '{print $1}')
+        echo "OK: server is listening on port 5000 - connect the Mac to $ip"
         exit 0
     fi
     i=$((i + 1))

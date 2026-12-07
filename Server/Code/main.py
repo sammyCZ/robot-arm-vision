@@ -164,10 +164,15 @@ class ArmServer:
         self.connection.send(data.encode('utf-8'))
     #Opening the socket Server
     def turn_on_server(self):
-        SOCKET_IP = self.get_interface_ip()                                                            #Get the IP address of the Raspberry PI
+        try:
+            SOCKET_IP = self.get_interface_ip()                                                        #Get the IP address of the Raspberry PI (for display only)
+        except OSError:
+            SOCKET_IP = "unknown (wlan0 has no IPv4 address yet)"
         self.server_socket = socket.socket()                                                           #Create a socket object
         self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT,1)                        #Configuring sockets
-        self.server_socket.bind((SOCKET_IP, 5000))                                                     #Bind this socket object to port 5000
+        # Listen on all addresses, not just wlan0's IP at startup: if Wi-Fi switches
+        # networks after boot (new IP), clients can still reach port 5000.
+        self.server_socket.bind(("0.0.0.0", 5000))                                                     #Bind this socket object to port 5000
         self.server_socket.listen(1)                                                                   #Set the number of listening clients to 1
         print("main.py,", 'Server address: ' + SOCKET_IP)                                              #Print IP
         self.threadingReceive = messageThread.create_thread(self.threadingReceiveInstruction)          #Request a thread and assign a value to a variable
