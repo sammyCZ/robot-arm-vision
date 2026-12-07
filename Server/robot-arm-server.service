@@ -1,0 +1,29 @@
+# systemd service: start the Freenove arm server (port 5000) at boot.
+#
+# Install / enable:
+#   sudo cp Freenove_Robot_Arm_Kit_for_Raspberry_Pi/Server/robot-arm-server.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now robot-arm-server
+# Use:
+#   systemctl status robot-arm-server        is it running?
+#   journalctl -u robot-arm-server -f        live log (Ctrl+C to stop watching)
+#   sudo systemctl stop robot-arm-server     stop it (e.g. before running main.py by hand)
+#   sudo systemctl disable robot-arm-server  stop auto-starting at boot
+
+[Unit]
+Description=Freenove robot arm server (TCP port 5000)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Root is needed for the WS2812 LED driver, same as "sudo python3 main.py".
+WorkingDirectory=/home/rasp4b/Freenove_Robot_Arm_Kit_for_Raspberry_Pi/Server/Code
+Environment=PYTHONUNBUFFERED=1
+# main.py binds to wlan0's IP, so wait (up to 60 s) until Wi-Fi has one.
+ExecStartPre=/bin/sh -c 'for i in $(seq 60); do ip -4 addr show wlan0 | grep -q "inet " && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/bin/python3 main.py
+# main.py can exit with status 0 when its server thread dies, so restart regardless.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
