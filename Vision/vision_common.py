@@ -86,8 +86,9 @@ def load_intrinsics(width, height):
             print("NOTE: lens calibration was done at %dx%d, scaled to %dx%d"
                   % (d["width"], d["height"], width, height))
         return K, dist, True
-    # Rough guess: ~60 deg horizontal FOV, no distortion.
-    f = (width / 2) / math.tan(math.radians(30))
+    # Rough guess from the Logitech C270 spec: 55 deg DIAGONAL field of view, no distortion.
+    # (An earlier guess of 60 deg horizontal put the camera ~23% too close.)
+    f = (math.hypot(width, height) / 2) / math.tan(math.radians(55 / 2))
     K = np.array([[f, 0, width / 2], [0, f, height / 2], [0, 0, 1]], dtype=np.float64)
     return K, np.zeros(5), False
 
