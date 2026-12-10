@@ -13,6 +13,10 @@ Every frame it
     python3 vision_test.py --web 8080      # also stream to http://<pi-ip>:8080 (e.g. from the Mac)
     python3 vision_test.py --color green   # pick a colour preset from vision_config.json
 
+Report data (CSV per frame + summary in ~/report_data/vision_summary.txt):
+    python3 vision_test.py --log overhead_60cm --duration 30           # marker detection at a placement
+    python3 vision_test.py --log taped_cam --truth -50,200 --duration 10   # localization error at a known point
+
 Keys / buttons:
   click on the object  = learn its colour (saved as preset "sampled")
   c = cycle colour preset    m = show colour mask    s = save snapshot    q = quit
@@ -72,6 +76,11 @@ def main():
     ap.add_argument("--no-window", action="store_true", help="don't open a desktop window")
     ap.add_argument("--color", help="colour preset name from vision_config.json")
     ap.add_argument("--verbose", action="store_true", help="show camera driver warnings")
+    ap.add_argument("--log", metavar="LABEL", help="log every frame to CSV under this placement label")
+    ap.add_argument("--log-dir", default=os.path.expanduser("~/report_data"), help="where CSV/summary go")
+    ap.add_argument("--truth", metavar="X,Y", help="true object position in arm mm (localization test)")
+    ap.add_argument("--note", default="", help="free text saved in the summary (e.g. 'camera 55 cm, taped')")
+    ap.add_argument("--duration", type=float, help="stop automatically after this many seconds")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -98,6 +107,13 @@ def main():
     plane_z = float(obj_cfg["plane_z_mm"])
     viewer = Viewer("Vision test", window=not args.no_window, web_port=args.web,
                     buttons=[("c", "Next colour"), ("m", "Mask"), ("s", "Snapshot"), ("q", "Quit")])
+
+    logger = None
+    if args.log:
+        from vision_log import FrameLogger
+        truth = [float(t) for t in args.truth.split(",")] if args.truth else None
+        logger = FrameLogger(args.log, args.log_dir, pose.mat, truth, args.note)
+    t_start = time.time()
 
     show_mask = False
     fps, t_prev, last_print = 0.0, time.time(), 0.0
@@ -141,7 +157,7 @@ def main():
 
             # ---- markers -> camera pose
             corners, ids, _ = detector.detectMarkers(frame)
-            pose.update(corners, ids)
+            fresh = pose.update(corners, ids)
             pose_live = pose.valid and (now - pose.last_ok) < POSE_STALE_S
 
             # ---- coloured object
@@ -160,6 +176,7 @@ def main():
                 draw_overlay(vis, pose, reach_band)
 
             line = None
+            main_xy = None
             for n, o in enumerate(objects[:3]):
                 u, v = o["center"]
                 col = (0, 255, 255) if n == 0 else (0, 140, 255)
@@ -171,6 +188,7 @@ def main():
                     label = "X=%+.0f Y=%.0f mm  %s" % (X, Y, "reach OK" if ok_reach else why.upper())
                     put_text(vis, label, (int(u) + 18, int(v) - 14), (0, 255, 0) if ok_reach else (0, 0, 255), 0.65, 2)
                     if n == 0:
+                        main_xy = (X, Y)
                         line = "object: X=%+.1f Y=%.1f mm (%s, %.0f px, round=%.2f)" % (
                             X, Y, "reach OK" if ok_reach else why, o["area"], o["circularity"])
 
@@ -188,6 +206,10 @@ def main():
             put_text(vis, "click object = learn colour   c=colour  m=mask  s=snapshot  q=quit",
                      (15, vis.shape[0] - 15), (200, 200, 200), 0.5)
             viewer.show(vis)
+            if logger:
+                logger.log(ids, fresh, pose, main_xy)
+            if args.duration and now - t_start >= args.duration:
+                break
 
             if now - last_print > 1.0:
                 last_print = now
@@ -200,6 +222,8 @@ def main():
     finally:
         cap.release()
         viewer.close()
+        if logger:
+            logger.close()
 
 
 if __name__ == "__main__":
