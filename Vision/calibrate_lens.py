@@ -77,7 +77,7 @@ def main():
             status, color = "board not found", (0, 0, 255)
             if found:
                 corners = cv2.cornerSubPix(gray, corners * 2, (11, 11), (-1, -1), term)
-                still = prev_corners is not None and np.abs(corners - prev_corners).max() < 2.5
+                still = prev_corners is not None and np.abs(corners - prev_corners).max() < 5.0
                 c = corners.reshape(-1, 2).mean(axis=0)
                 area = cv2.contourArea(cv2.convexHull(corners.reshape(-1, 2)))
                 new_spot = all(np.linalg.norm(c - pc) > 80 or abs(area / pa - 1) > 0.25 for pc, pa in centers)
@@ -100,7 +100,7 @@ def main():
             for pc, _ in centers:                      # coverage dots
                 cv2.circle(vis, (int(pc[0]), int(pc[1])), 8, (0, 255, 0), -1)
             put_text(vis, "%d / %d snapshots   %s" % (len(img_points), need, status), (15, 35), color, 0.9, 2)
-            put_text(vis, "Cover the whole picture: corners, edges, centre, tilted. SPACE=snap  u=undo  q=finish",
+            put_text(vis, "Cover the picture: corners, edges, centre, tilted.  SPACE=snap  u=undo  q=finish (needs 8+)",
                      (15, vis.shape[0] - 20), (255, 255, 255), 0.55)
             viewer.show(vis)
             if len(img_points) >= need:
@@ -112,7 +112,7 @@ def main():
         viewer.close()
 
     if len(img_points) < 8:
-        print("Only %d snapshots - need at least 8. Nothing saved." % len(img_points))
+        print("Only %d snapshots - need at least 8. Nothing saved. Run it again." % len(img_points))
         return
     print("Calibrating from %d snapshots..." % len(img_points))
     rms, K, dist, _, _ = cv2.calibrateCamera([objp] * len(img_points), img_points, size, None, None)

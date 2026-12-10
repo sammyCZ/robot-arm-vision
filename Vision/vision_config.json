@@ -1,46 +1,82 @@
 {
   "_readme": "All positions are in ARM coordinates (mm), same as the calibration graph: origin = centre of the arm base, +X to the right, +Y away from the arm, +Z up. Edit mat_markers after you measure where you taped each marker's centre.",
-
   "camera": {
     "index": 0,
     "width": 1280,
     "height": 720
   },
-
   "aruco": {
     "dictionary": "DICT_4X4_50",
     "marker_size_mm": 40.0,
     "min_markers_for_pose": 2,
     "mat_markers": {
-      "0": [-150.0, 280.0],
-      "1": [150.0, 280.0],
-      "2": [150.0, 60.0],
-      "3": [-150.0, 60.0]
-    }
+      "0": [-148.0, 281.0],
+      "1": [140.0, 275.0],
+      "2": [133.0, 77.0],
+      "3": [-137.0, 69.0]
+    },
+    "marker_top_direction": {
+      "0": "-X",
+      "1": "+X",
+      "2": "+X",
+      "3": "-X"
+    },
+    "_top_help": "Which way each marker's printed TOP arrow points on the board: +Y (away from arm), -Y, +X or -X."
   },
-
   "checkerboard": {
     "inner_cols": 6,
     "inner_rows": 9,
     "square_mm": 24.0,
     "captures": 20
   },
-
   "object": {
     "active_color": "blue",
     "plane_z_mm": 20.0,
     "_plane_z_help": "Height above the mat of the point the camera locates: a ball's CENTRE (holder height + radius), or an eraser's TOP face.",
     "min_area_px": 150,
     "color_presets": {
-      "blue":    [[[100, 120, 50], [130, 255, 255]]],
-      "green":   [[[40, 80, 50], [85, 255, 255]]],
-      "red":     [[[0, 120, 70], [8, 255, 255]], [[172, 120, 70], [179, 255, 255]]],
-      "orange":  [[[8, 140, 100], [22, 255, 255]]],
-      "yellow":  [[[22, 100, 100], [35, 255, 255]]],
-      "pink":    [[[150, 60, 100], [172, 255, 255]]]
+      "blue": [
+        [
+          [100, 120, 50],
+          [130, 255, 255]
+        ]
+      ],
+      "green": [
+        [
+          [40, 80, 50],
+          [85, 255, 255]
+        ]
+      ],
+      "red": [
+        [
+          [0, 120, 70],
+          [8, 255, 255]
+        ],
+        [
+          [172, 120, 70],
+          [179, 255, 255]
+        ]
+      ],
+      "orange": [
+        [
+          [8, 140, 100],
+          [22, 255, 255]
+        ]
+      ],
+      "yellow": [
+        [
+          [22, 100, 100],
+          [35, 255, 255]
+        ]
+      ],
+      "pink": [
+        [
+          [150, 60, 100],
+          [172, 255, 255]
+        ]
+      ]
     }
   },
-
   "arm": {
     "parameter_json": "../Server/Code/Parameter.json",
     "grasp_z_mm": 85.0,

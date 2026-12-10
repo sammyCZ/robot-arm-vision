@@ -7,6 +7,7 @@ import json
 import math
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -28,10 +29,13 @@ def load_config(path=CONFIG_PATH):
 
 
 def save_config(cfg, path=CONFIG_PATH):
+    text = json.dumps(cfg, indent=2)
+    # keep plain number lists like [100, 120, 50] on one line
+    text = re.sub(r"\[\s+([-\d.eE+]+(?:,\s+[-\d.eE+]+)*)\s+\]",
+                  lambda m: "[" + ", ".join(p.strip() for p in m.group(1).split(",")) + "]", text)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(cfg, f, indent=2)
-        f.write("\n")
+        f.write(text + "\n")
     os.replace(tmp, path)
 
 
@@ -96,13 +100,18 @@ def make_aruco_detector(cfg):
     return cv2.aruco.ArucoDetector(dictionary, params)
 
 
-def marker_world_corners(center_xy, size):
-    """World corners in ArUco order (TL, TR, BR, BL) for a marker laid flat,
-    printed 'top' edge pointing to +Y (away from the arm)."""
+TOP_DIRECTIONS = {"+Y": (0, 1), "-Y": (0, -1), "+X": (1, 0), "-X": (-1, 0)}
+
+
+def marker_world_corners(center_xy, size, top="+Y"):
+    """World corners in ArUco order (TL, TR, BR, BL) for a marker laid flat
+    whose printed TOP arrow points in direction `top` ("+Y", "-Y", "+X", "-X")."""
     cx, cy = center_xy
     h = size / 2.0
-    return np.array([[cx - h, cy + h, 0], [cx + h, cy + h, 0],
-                     [cx + h, cy - h, 0], [cx - h, cy - h, 0]], dtype=np.float64)
+    ux, uy = TOP_DIRECTIONS[top]          # marker "up" in world
+    rx, ry = uy, -ux                      # marker "right" = up turned 90 deg clockwise
+    pts = [(-rx + ux, -ry + uy), (rx + ux, ry + uy), (rx - ux, ry - uy), (-rx - ux, -ry - uy)]
+    return np.array([[cx + h * a, cy + h * b, 0] for a, b in pts], dtype=np.float64)
 
 
 class TablePose:
@@ -116,6 +125,8 @@ class TablePose:
         self.size = float(a["marker_size_mm"])
         self.min_markers = int(a["min_markers_for_pose"])
         self.mat = {int(k): v for k, v in a["mat_markers"].items()}
+        tops = a.get("marker_top_direction", {})
+        self.top = {k: tops.get(str(k), "+Y") for k in self.mat}
         self.rvec = self.tvec = self.R = self.cam_pos = None
         self.n_used = 0
         self.reproj = None
@@ -133,7 +144,7 @@ class TablePose:
         obj, img, used = [], [], []
         for c, i in zip(corners, ids.flatten()):
             if int(i) in self.mat:
-                obj.append(marker_world_corners(self.mat[int(i)], self.size))
+                obj.append(marker_world_corners(self.mat[int(i)], self.size, self.top[int(i)]))
                 img.append(c.reshape(4, 2))
                 used.append(int(i))
         if len(used) < self.min_markers:
